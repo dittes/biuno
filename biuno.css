@@ -1002,3 +1002,36 @@ body[data-game=checkers]{--stage:700px}body[data-game=dots-boxes]{--stage:700px}
 .hs-island:disabled{cursor:default;opacity:1}
 @media (prefers-reduced-motion:reduce){.hs-bridge.new{animation:none}}
 .chip-disc.gm-x{background:var(--brand)}.chip-disc.gm-o{background:var(--o-col)}
+
+/* ── Number Trails ── */
+.nt-targets{list-style:none;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2);max-width:560px}
+.nt-targets li{min-width:54px;padding:5px 10px 7px;display:grid;justify-items:center;gap:3px;border-radius:var(--r-md);background:var(--surface);border:2px solid var(--line-2);transition:background .2s,border-color .2s,transform .25s var(--spring)}
+.nt-targets b{font:800 1.25rem/1.1 var(--font);font-variant-numeric:tabular-nums}
+.nt-targets small{display:flex;gap:3px;align-items:center;height:10px;font:800 .8125rem/10px var(--font);color:var(--ink-2)}
+.nt-targets small i{width:6px;height:6px;border-radius:50%;background:var(--ink-2)}
+.nt-targets .match{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);transform:scale(1.1)}
+.nt-targets .match small{color:inherit}.nt-targets .match small i{background:currentColor}
+.nt-targets .done{background:color-mix(in srgb,var(--c) 24%,var(--surface));border-color:var(--c)}
+.nt-targets .done b{text-decoration:line-through;text-decoration-thickness:2px}
+.nt-targets .fresh{animation:pop2 .45s var(--spring)}
+.nt-board .c0,.nt-targets .c0{--c:var(--pad-0)}.nt-board .c1,.nt-targets .c1{--c:var(--pad-2)}.nt-board .c2,.nt-targets .c2{--c:var(--pad-3)}.nt-board .c3,.nt-targets .c3{--c:var(--pad-1)}
+.nt-sum{font-variant-numeric:tabular-nums}.nt-sum strong{font-weight:800}.nt-clear{color:var(--good)}.nt-stuck{color:var(--bad)}
+.nt-board{width:min(100%,calc(var(--n)*76px + 16px));margin-inline:auto;padding:8px;border-radius:var(--r-lg);background:var(--surface-3)}
+.nt-grid{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);touch-action:none;user-select:none;-webkit-user-select:none}
+.nt-grid svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nt-grid polyline{fill:none;stroke:var(--c,var(--brand));stroke-width:.3;stroke-linecap:round;stroke-linejoin:round;opacity:.38}
+.nt-cell{aspect-ratio:1;display:grid;place-items:center;padding:0;border:4px solid transparent;border-radius:18px;background:var(--surface) padding-box;color:var(--ink);font:800 clamp(1.125rem,5.4vw,1.75rem) var(--font);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:background-color .15s}
+.nt-cell:hover:not(:disabled):not(.on):not(.done){background-color:var(--brand-soft)}
+.nt-cell:focus-visible{outline-offset:-5px;border-radius:18px}
+.nt-cell span{position:relative;z-index:1}
+.nt-cell.on{background-color:color-mix(in srgb,var(--brand) 20%,var(--surface))}
+.nt-cell.end{box-shadow:inset 0 0 0 3px var(--brand)}
+.nt-cell.match{background-color:color-mix(in srgb,var(--brand) 38%,var(--surface))}
+.nt-cell.done{background-color:color-mix(in srgb,var(--c) 26%,var(--surface))}
+.nt-cell.sel{box-shadow:inset 0 0 0 3px var(--bad)}
+.nt-cell.fresh{animation:pop2 .4s var(--spring)}
+.nt-cell:disabled{cursor:default;opacity:1}
+.nt-board.cleared{animation:pop2 .5s var(--spring)}
+.nt-hearts{display:inline-flex;gap:3px}.readout .nt-hearts{padding:0;background:none}
+.nt-hearts i{font-style:normal;color:var(--line-2)}.nt-hearts i.on{color:var(--bad)}
+.snapshot-art .nt-board{padding:4px;border-radius:10px}.snapshot-art .nt-cell{font-size:.75rem;border-width:1px;border-radius:6px;animation:none}

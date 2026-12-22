@@ -7,17 +7,18 @@ import {ckClick,ckPlay,ckComputer,dbPlay,dbComputer,cePlay,ceDraw,ceComputer,ceI
 import {wordBoard,wordStats,wordSecret,fold,wordScoreRow} from './words.mjs';
 import {waterClick,waterUndo,waterBoard,waterStats,waterProgress,hanoiClick,hanoiUndo,hanoiBoard,hanoiStats,hanoiProgress,takuzuSet,takuzuBoard,takuzuStats,takuzuProgress,mcPlay,mcComputer,mcProgress} from './set5.mjs';
 import {skMove,skClick,skUndo,skBoard,skStats,skProgress,kkBoard,gfPlay,gfDraw,gfUndo,gfBoard,gfStats,gfProgress,hashiClick,hashiUndo,hashiBoard,hashiStats,hashiProgress,gmMove,gmComputer,gmProgress} from './set6.mjs';
+import {ntTouch,ntLock,ntRelease,ntAdvance,ntStop,ntMatch,ntBoard,ntStats,ntProgress,ntShare,ntValid} from './set7.mjs';
 import {classicBoard,classicStats} from './classic-ui.mjs';
 import {icon,pipe,sequencePad} from './art.mjs';
 import {encouragement,finalBoard,confetti} from './round-ui.mjs';
 import {notify} from './app.mjs';
-import {sfx,buzz,burst,countUp,sound,setSound} from './fx.mjs';
+import {sfx,tone,buzz,burst,countUp,sound,setSound} from './fx.mjs';
 const lang=document.documentElement.lang,t=i18n[lang]||i18n.en,id=document.body.dataset.game,index=ids.indexOf(id);
 const area=document.querySelector('#game-area'),radios=[...document.querySelectorAll('[name=difficulty]')],seg=document.querySelector('#seg'),thumb=document.querySelector('#thumb'),best=document.querySelector('#best-score'),bar=document.querySelector('#bar'),soundBtn=document.querySelector('#sound');
 const rawDay=new URLSearchParams(location.search).get('daily'),daily=rawDay===dailyKey(),day=dailyKey();
 let g=null,level=daily?1:load().settings.level,epoch=0,timers=[],playingSequence=false,botScheduled=false,lastPick=-1,finishing=false,suppressUntil=0,hold=null;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const HERO=['🃏','🔍','🎵','🔐','🚰','🧮','💣','⚓','⭕','🔴','⚫','🔢','🧩','💡','🔀','🎨','🧠','♟️','🔲','🖼️','🔤','🔁','♠️','📍','🧪','🗼','🌗','🌰','📦','➗','⚪','⛳','🌉'],outcomeIds=[...classicIds,...puzzleIds];
+const HERO=['🃏','🔍','🎵','🔐','🚰','🧮','💣','⚓','⭕','🔴','⚫','🔢','🧩','💡','🔀','🎨','🧠','♟️','🔲','🖼️','🔤','🔁','♠️','📍','🧪','🗼','🌗','🌰','📦','➗','⚪','⛳','🌉','👣'],outcomeIds=[...classicIds,...puzzleIds];
 const pairHero=()=>{const e=['🦊','🐙','🍉','🚀','🎸','🌵','🍩','🐝'][Math.floor(Math.random()*8)];return `<span class="start-hero pair" aria-hidden="true"><i>${e}</i><i>${e}</i></span>`;};
 const sym=[1,8,12,11,0,3];
 const button=(label,action,kind='button',extra='')=>`<button type="button" class="${kind}" data-action="${action}" ${extra}>${label}</button>`;
@@ -59,6 +60,7 @@ function safeSession(s){
  if(id==='gomoku')return Array.isArray(s.board)&&s.board.length===81&&s.board.every(v=>v===null||v==='X'||v==='O')&&['X','O'].includes(s.turn)&&Array.isArray(s.line)&&!s.outcome;
  if(id==='golf-solitaire')return [7,7,6][s.level]===s.cols&&[5,5,6][s.level]===s.rows&&Array.isArray(s.tab)&&s.tab.length===s.cols&&s.tab.every(c=>bounded(c,51)&&c.length<=s.rows)&&bounded(s.stock,51)&&bounded(s.waste,51)&&s.waste.length>=1&&new Set([...s.tab.flat(),...s.stock,...s.waste]).size===s.tab.flat().length+s.stock.length+s.waste.length&&Array.isArray(s.history)&&s.history.length<=120&&!s.outcome;
  if(id==='hashi')return s.n===[5,7,9][s.level]&&Array.isArray(s.islands)&&s.islands.length>=2&&s.islands.length<=20&&s.islands.every(i=>Number.isInteger(i.x)&&Number.isInteger(i.y)&&i.x>=0&&i.y>=0&&i.x<s.n&&i.y<s.n&&Number.isInteger(i.n)&&i.n>=1&&i.n<=8)&&s.bridges&&typeof s.bridges==='object'&&Object.entries(s.bridges).every(([k,v])=>/^\d+-\d+$/.test(k)&&(v===1||v===2)&&k.split('-').every(x=>Number(x)<s.islands.length))&&Array.isArray(s.history)&&s.history.length<=300&&Number.isInteger(s.sel)&&!s.outcome;
+ if(id==='number-trails')return ntValid(s);
  if(id==='n-back')return s.n===s.level+1&&bounded(s.seq,7)&&s.seq.length===s.n+16&&Number.isInteger(s.i)&&s.i>=0&&s.i<s.seq.length&&!s.outcome;
  if(id==='word-guess')return s.tries===[8,6,5][s.level]&&Number.isInteger(s.wi)&&Array.isArray(s.guesses)&&s.guesses.length<s.tries&&s.guesses.every(w=>/^[A-Z]{5}$/.test(w))&&typeof s.cur==='string'&&/^[A-Z]{0,5}$/.test(s.cur)&&!s.outcome;
  if(id==='matching-pairs')return bounded(s.cards)&&s.cards.length===[12,16,20][s.level]&&bounded(s.matched,s.cards.length-1)&&bounded(s.open,s.cards.length-1)&&s.open.length<=2&&Number.isFinite(s.moves);
@@ -116,6 +118,7 @@ function progress(){
   else if(id==='gomoku')p=gmProgress(g);
   else if(id==='golf-solitaire')p=gfProgress(g);
   else if(id==='hashi')p=hashiProgress(g);
+  else if(id==='number-trails')p=ntProgress(g);
   else if(id==='word-guess')p=g.guesses.length/g.tries;
   else if(id==='checkers')p=1-g.board.filter(v=>v&&v.toLowerCase()==='o').length/12;
   else if(id==='dots-boxes')p=g.boxes.filter(Boolean).length/g.boxes.length;
@@ -145,6 +148,7 @@ function stats(){
  if(id==='kenken')return sudokuStats(g,t);
  if(id==='golf-solitaire')return gfStats(g,t);
  if(id==='hashi')return hashiStats(g,t);
+ if(id==='number-trails')return ntStats(g,t);
  if(id==='word-guess')return wordStats(g,t);
  if(id==='lights-out')return lightsStats(g,t);
  if(id==='slide-puzzle')return slideStats(g,t);
@@ -186,7 +190,7 @@ function render(){
   const played=load().records[`${id}:${level}`]?.played||0;
   area.innerHTML=`<div class="round-start">${index===0?pairHero():`<span class="start-hero" aria-hidden="true">${HERO[index]}</span>`}<h2>${t.readyTitle}</h2><p>${t.desc[index]}</p><div class="start-actions">${saved?button(t.resumeSaved,'restore','button invite-play'):''}${button(daily?t.dailyPlay:t.start,'start',saved?'button secondary':'button invite-play')}</div><p class="start-note">${t.readyNotes[played%t.readyNotes.length]}</p></div>`;return;
  }
- if(g.paused){area.innerHTML=`<div class="intro-game"><h2 tabindex="-1">${t.paused}</h2><p>${canSave()?t.pausedText:t.saveUnavailable}</p><div class="intro-actions">${button(t.resume,'resume','button invite-play')}${button(t.reset,'reset','button secondary')}</div></div>`;if(document.querySelector('.game-help')?.open)document.querySelector('.game-help summary').focus({preventScroll:true});else area.querySelector('button').focus({preventScroll:true});return;}
+ if(g.paused){area.innerHTML=`<div class="intro-game"><h2 tabindex="-1">${t.paused}</h2><p>${canSave()?t.pausedText:t.saveUnavailable}</p><div class="intro-actions">${button(t.resume,'resume','button invite-play')}${id==='number-trails'&&!daily&&g.cleared?button(t.ntStop,'nt-stop','button secondary'):''}${button(t.reset,'reset','button secondary')}</div></div>`;if(document.querySelector('.game-help')?.open)document.querySelector('.game-help summary').focus({preventScroll:true});else area.querySelector('button').focus({preventScroll:true});return;}
  if(g.status==='finished'){renderResult();return;}
  const done=isDone();
  if(id==='matching-pairs'&&area.querySelector('.pairs-board')){patchPairs();if(done&&!finishing){finishing=true;later(()=>finish(true),settleDelay());}return;}
@@ -212,6 +216,7 @@ function render(){
  else if(id==='kenken'){body=kkBoard(g,t);}
  else if(id==='golf-solitaire'){body=gfBoard(g,t);}
  else if(id==='hashi'){body=hashiBoard(g,t);}
+ else if(id==='number-trails'){body=ntBoard(g,t);}
  else if(id==='word-guess'){body=wordBoard(g,t,lang);}
  else if(id==='lights-out'){body=lightsBoard(g,t);}
  else if(id==='slide-puzzle'){body=slideBoard(g,t);}
@@ -231,19 +236,20 @@ function render(){
   body=`<div class="board pipe-board ${g.moves+g.hints===0?'fresh':''} ${done?'solved':''}" style="--cols:${g.n};--bw:${g.n*104}px">${g.tiles.map((mask,k)=>`<button type="button" style="--i:${k}" class="cell pipe-tile ${reached.includes(k)?'reached':''} ${k===0?'source':''} ${k===lastPick?'spin':''}" data-action="pick" data-value="${k}" data-focus="pick-${k}" aria-label="${t.tile} ${Math.floor(k/g.n)+1}, ${k%g.n+1}${reached.includes(k)?', '+t.connected:''}">${pipe(mask,k===0)}</button>`).join('')}</div>`;
  }
  const studying=id==='what-changed'&&g.phase==='study'&&!g.feedback;
- const primary=done?'':studying?button(t.studyReady,'ready','button invite-play'):id==='codebreaker'?button(t.clear,'clear','button secondary')+button(t.check,'check','button',g.guess.includes(null)?'disabled':''):id==='pipes'?button(t.hint,'hint','button secondary'):id==='sudoku'||id==='kenken'?button(t.hint,'hint','button secondary'):['peg-solitaire','water-sort','hanoi','sokoban','golf-solitaire','hashi'].includes(id)?button(t.undo,'undo','button secondary',g.history.length?'':'disabled'):'';
+ const primary=done?'':id==='number-trails'?ntPrimary():studying?button(t.studyReady,'ready','button invite-play'):id==='codebreaker'?button(t.clear,'clear','button secondary')+button(t.check,'check','button',g.guess.includes(null)?'disabled':''):id==='pipes'?button(t.hint,'hint','button secondary'):id==='sudoku'||id==='kenken'?button(t.hint,'hint','button secondary'):['peg-solitaire','water-sort','hanoi','sokoban','golf-solitaire','hashi'].includes(id)?button(t.undo,'undo','button secondary',g.history.length?'':'disabled'):'';
  area.innerHTML=`<div class="readout">${stats()}</div>${body}<div class="action-row">${studying||done?'':button(t.pause,'pause','button secondary')}${primary}</div>${!canSave()?`<p class="save-warning">${t.saveUnavailable}</p>`:''}${g.feedback?feedbackBox():''}`;
  if(focus){const target=area.querySelector(`[data-focus="${focus}"]`);(target&&!target.disabled?target:area.querySelector('[data-action=pick]:not(:disabled)'))?.focus({preventScroll:true});}
  lastPick=-1;
  scheduleComputer();
  if(done&&!finishing){finishing=true;later(()=>finish(outcomeIds.includes(id)?g.outcome==='win':true),settleDelay());}
+ if(id==='number-trails'&&g.phase==='clear'&&!done&&!finishing){finishing=true;later(()=>{finishing=false;ntAdvance(g);persist();render();if(!g.outcome)area.querySelector('[data-action=pick]')?.focus({preventScroll:true});},1300);}
  if(id==='sequence-memory'&&g.phase==='watch'&&!g.feedback&&!playingSequence)playSequence();
  if(id==='pattern-recall'&&g.phase==='show'&&!g.feedback&&!playingSequence)playPattern();
 }
 function feedbackBox(){const f=g.feedback;return `<div class="feedback-overlay ${f.right?'good':'bad'}"><div class="feedback-box ${f.right?'good':'bad'}" role="status"><h2>${f.right?'✓ '+t.right:'× '+t.wrong}</h2>${id==='mental-math'&&!f.right?`<p>${t.answer}: <strong>${f.answer}</strong></p>`:''}<p>${f.right?t.autoNext:t.review}</p>${f.right?'':button(t.next,'next','button invite-play')}</div></div>`;}
 function renderResult(){
- const mood=encouragement(g,t,lang),heading=puzzleIds.includes(id)&&id!=='sudoku'?(g.outcome==='win'?(id==='merge'?t.youWin:id==='n-back'?t.finish:t.solved):t.finish):classicIds.includes(id)?(g.outcome==='win'?t.youWin:g.outcome==='draw'?t.draw:t.youLose):g.won&&(id==='pipes'||id==='codebreaker'||id==='sudoku')?t.solved:t.finish;
- const detail=id==='word-guess'?`${t.guess}: ${g.guesses.length} / ${g.tries}`:id==='n-back'?`${t.correct}: ${g.correct} / ${g.seq.length-g.n}`:id==='matching-pairs'||id==='pipes'||outcomeIds.includes(id)?`${t.moves}: ${g.moves}`:id==='codebreaker'?`${t.guess}: ${g.history.length} / 8`:`${t.correct}: ${g.correct} / ${id==='mental-math'?10:5}`;
+ const mood=encouragement(g,t,lang),heading=id==='number-trails'?(daily&&g.won?t.solved:t.finish):puzzleIds.includes(id)&&id!=='sudoku'?(g.outcome==='win'?(id==='merge'?t.youWin:id==='n-back'?t.finish:t.solved):t.finish):classicIds.includes(id)?(g.outcome==='win'?t.youWin:g.outcome==='draw'?t.draw:t.youLose):g.won&&(id==='pipes'||id==='codebreaker'||id==='sudoku')?t.solved:t.finish;
+ const detail=id==='number-trails'?`${t.ntBoards}: ${g.cleared} · ${t.ntForm}: ${g.form}`:id==='word-guess'?`${t.guess}: ${g.guesses.length} / ${g.tries}`:id==='n-back'?`${t.correct}: ${g.correct} / ${g.seq.length-g.n}`:id==='matching-pairs'||id==='pipes'||outcomeIds.includes(id)?`${t.moves}: ${g.moves}`:id==='codebreaker'?`${t.guess}: ${g.history.length} / 8`:`${t.correct}: ${g.correct} / ${id==='mental-math'?10:5}`;
  let nextBtn=button(t.again,'start','button play-again invite-play'),strip='';
  if(daily){
   const picks=dailyGames(day),rec=load().daily,done=picks.map(i=>Boolean(rec[`${day}:${ids[i]}`])||ids[i]===id),nx=picks.findIndex((_,k)=>!done[k]);
@@ -257,9 +263,9 @@ function renderResult(){
 }
 function shareUrl(){const url=new URL(`/${lang}/${id}/`,location.origin);if(daily)url.searchParams.set('daily',g?.day||day);return url.href;}
 async function share(){
- const url=shareUrl(),data={title:`${t.names[index]} · Biuno`,url};
+ const url=shareUrl(),text=id==='number-trails'&&g?ntShare(g,t,t.names[index]):'',data={title:`${t.names[index]} · Biuno`,url,...(text?{text}:{})};
  if(navigator.share){try{await navigator.share(data);return;}catch(e){if(e.name==='AbortError')return;}}
- try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);notify(t.copied);return;}}catch{}
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text?`${text}\n${url}`:url);notify(text?t.ntCopied:t.copied);return;}}catch{}
  const dialog=document.createElement('dialog');dialog.className='share-dialog';
  const title=document.createElement('h2');title.textContent=t.share;
  const label=document.createElement('label');label.textContent=t.shareHelp;
@@ -350,6 +356,7 @@ function pick(k){
  else if(id==='sokoban'){const r=skClick(g,k);if(!r.ok){if(r.bad){sfx.bad();buzz(20);}return;}persist();render();r.pushed?sfx.rotate():sfx.tap();buzz(6);if(g.outcome==='win'){sfx.win();burst(area.querySelector('.sk-board'),{n:16,items:['✨','⭐','📦'],spread:150});}return;}
  else if(id==='golf-solitaire'){if(!gfPlay(g,k)){sfx.bad();return;}persist();render();sfx.flip();buzz(8);if(g.outcome==='win'){sfx.win();burst(area.querySelector('.gf-board'),{n:16,items:['✨','⭐','⛳'],spread:150});}else if(g.outcome==='loss')sfx.lose();return;}
  else if(id==='hashi'){const r=hashiClick(g,k);if(!r.ok){if(r.bad){sfx.bad();buzz(30);}return;}persist();render();if(r.moved){sfx.connect();buzz(8);if(g.outcome==='win'){sfx.win();burst(area.querySelector('.hs-board'),{n:16,items:['✨','⭐','🌉'],spread:150});}}else sfx.tap();return;}
+ else if(id==='number-trails'){ntPick(k);return;}
  else if(id==='takuzu'){if(!takuzuSet(g,k,(g.cells[k]+1)%3))return;sfx.tap();buzz(5);persist();render();if(g.outcome==='win'){sfx.win();burst(area.querySelector('.tk-board'),{n:16,items:['✨','⭐','🎉'],spread:150});}return;}
  else if(id==='lights-out'){lightsPress(g,k);sfx.tap();buzz(8);persist();render();if(g.outcome){sfx.win();burst(area.querySelector('.lo-board'),{n:14,items:['✨','⭐','💡'],spread:140});}return;}
  else if(id==='slide-puzzle'){if(!slideMove(g,k))return;sfx.rotate();buzz(8);persist();render();if(g.outcome){sfx.win();burst(area.querySelector('.sp-board'),{n:14,items:['✨','⭐','🎉'],spread:140});}return;}
@@ -404,6 +411,59 @@ function wordKey(key){
  else return;
  persist();render();
 }
+// Number Trails: tap or drag a trail, lock it in, or pay a heart to take one back.
+const NOTES=[523,587,659,698,784,880,988,1047];
+function ntStep(){const n=g.path.length;tone(NOTES[Math.min(n,8)-1]||523,{dur:.09,type:'triangle',vol:.05});buzz(5);}
+function ntPick(k){
+ const r=ntTouch(g,k);if(!r)return;
+ if(r==='lock'){ntLockIn();return;}
+ persist();render();r==='add'?ntStep():sfx.click();
+}
+function ntLockIn(){
+ if(!ntLock(g)){sfx.bad();return;}
+ persist();render();buzz([10,20,10]);
+ if(g.phase==='clear'){sfx.win();burst(area.querySelector('.nt-board'),{n:14,items:['✨','⭐','👣'],spread:150});}
+ else if(g.note==='stuck'){sfx.miss();area.querySelector('.nt-board')?.classList.add('board-shake');}
+ else{const f=523*2**(Math.min(12,g.chain)/12);tone(f,{dur:.12,type:'triangle'});tone(f*1.5,{dur:.2,type:'triangle',at:.08});burst(area.querySelector('.nt-targets .fresh'),{n:6,spread:46});}
+}
+function ntBack(){
+ if(!ntRelease(g))return;persist();render();sfx.bad();buzz(50);area.querySelector('.nt-board')?.classList.add('board-shake');
+}
+function ntPrimary(){return g.sel>=0?button(`${t.ntTakeBack} −♥`,'nt-back'):button(t.ntLockIn,'nt-lock','button',ntMatch(g)<0?'disabled':'');}
+// While a finger is down the squares must stay in the page, so a drag updates them in place instead of rendering again.
+function ntPatch(){
+ const next=document.createElement('div');next.innerHTML=ntBoard(g,t);
+ const now=area.querySelectorAll('.nt-cell');next.querySelectorAll('.nt-cell').forEach((c,k)=>{now[k].className=c.className;now[k].setAttribute('aria-pressed',c.getAttribute('aria-pressed'));});
+ for(const part of ['.nt-targets','.nt-sum','.nt-grid svg'])area.querySelector(part).innerHTML=next.querySelector(part).innerHTML;
+ area.querySelector('[data-action=nt-lock],[data-action=nt-back]').outerHTML=ntPrimary();
+}
+let trail=null;
+// The square under the pointer, ignoring its outer edge so that a drag round a corner does not catch a neighbour.
+function ntAt(e){
+ const box=area.querySelector('.nt-grid')?.getBoundingClientRect();if(!box)return -1;
+ const x=(e.clientX-box.left)/box.width*g.n,y=(e.clientY-box.top)/box.height*g.n,c=Math.floor(x),r=Math.floor(y);
+ return c<0||r<0||c>=g.n||r>=g.n||Math.abs(x-c-.5)>.4||Math.abs(y-r-.5)>.4?-1:r*g.n+c;
+}
+const ntLive=()=>id==='number-trails'&&g?.status==='playing'&&!g.paused&&!isDone()&&g.phase==='play';
+area.addEventListener('pointerdown',e=>{
+ if(!ntLive()||!e.isPrimary||e.button>0||!e.target.closest('.nt-cell'))return;
+ const k=ntAt(e);trail=k<0?null:{from:k,moved:false};
+});
+addEventListener('pointermove',e=>{
+ if(!trail||!e.isPrimary)return;if(!ntLive()){trail=null;return;}
+ let changed=false;
+ for(const p of [...(e.getCoalescedEvents?.()||[]),e]){
+  const k=ntAt(p);if(k<0||(k===trail.from&&!trail.moved))continue;
+  if(!trail.moved){trail.moved=true;if(!g.path.includes(trail.from)||g.path.at(-1)!==trail.from){g.path.includes(trail.from)?ntTouch(g,trail.from,true):ntTouch(g,trail.from);changed=true;}}
+  const before=g.path.length;ntTouch(g,k,true);if(g.path.length!==before)changed=true;
+ }
+ if(changed){ntPatch();ntStep();}
+});
+addEventListener('pointerup',e=>{
+ if(!trail||!e.isPrimary)return;const moved=trail.moved;trail=null;if(!moved||!ntLive())return;
+ suppressUntil=Date.now()+60;if(ntMatch(g)>=0)ntLockIn();else persist();
+});
+addEventListener('pointercancel',()=>{trail=null;});
 let paint=null;
 area.addEventListener('pointerdown',e=>{
  if(id!=='nonogram')return;const b=e.target.closest('.ng-cell');if(!b||b.disabled)return;
@@ -429,7 +489,10 @@ area.addEventListener('click',e=>{
  if(a==='pause'){pause();return;}
  if(a==='resume'){resume();return;}
  if(a==='next'){next();return;}
+ if(a==='nt-stop'){if(g&&ntStop(g)){g.paused=false;finish(g.outcome==='win');}return;}
  if(!g||g.paused||g.status!=='playing')return;
+ if(a==='nt-lock'){ntLockIn();return;}
+ if(a==='nt-back'){ntBack();return;}
  if(a==='mine-tool'){g.tool=b.dataset.tool;sfx.click();persist();render();return;}
  if(a==='pick'){if(id==='nonogram'&&e.detail>0)return;pick(k);return;}
  if(a==='ready'){g.phase='answer';sfx.click();persist();render();area.querySelector('[data-action=pick]')?.focus({preventScroll:true});return;}
@@ -472,6 +535,13 @@ document.querySelector('.game-help')?.addEventListener('toggle',e=>{if(e.target.
 window.addEventListener('pagehide',persist);
 window.addEventListener('storage',e=>{if(e.key==='biuno:v1')updateBest();});
 document.addEventListener('keydown',e=>{
+ if(id==='number-trails'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat&&!e.target.closest?.('select,textarea,dialog')){
+  const key=e.key.toLowerCase();
+  if(key==='m'){soundBtn.click();return;}
+  if(key==='p'&&g?.status==='playing'){g.paused?resume():pause();return;}
+  // Restart works from the pause and result screens, so one slip never wipes a running round.
+  if(key==='r'&&g&&(g.paused||g.status==='finished')&&!(daily&&g.status==='finished')){start();return;}
+ }
  if(e.key==='Escape'&&g?.status==='playing'){e.preventDefault();g.paused?resume():pause();return;}
  if(!g||g.status!=='playing'||g.paused||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,select,textarea'))return;
  if(id==='word-guess'){if(e.key==='Backspace'||(e.key==='Enter'&&e.target.tagName!=='BUTTON')||/^[a-z]$/i.test(e.key)){e.preventDefault();wordKey(e.key.length===1?fold(e.key):e.key);}return;}
@@ -482,6 +552,11 @@ document.addEventListener('keydown',e=>{
  if(id==='slide-puzzle'){const d={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(d){e.preventDefault();if(slideDirMove(g,d)){sfx.rotate();persist();render();if(g.outcome)sfx.win();}}return;}
  if(id==='sokoban'){const d={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3}[e.key];if(d!==undefined){e.preventDefault();const r=skMove(g,d);if(r.ok){persist();render();r.pushed?sfx.rotate():sfx.tap();if(g.outcome==='win'){sfx.win();burst(area.querySelector('.sk-board'),{n:16,items:['✨','⭐','📦'],spread:150});}}else if(r.bad)sfx.bad();}else if(e.key==='z'||e.key==='u'){area.querySelector('[data-action=undo]')?.click();}return;}
  if(id==='sudoku'||id==='kenken'){const size=g.n;if(n>=1&&n<=size)doDigit(n);else if(['Backspace','Delete','0'].includes(e.key))doDigit(0);else if(e.key.startsWith('Arrow')){e.preventDefault();const cur=g.sel<0?0:g.sel,r=Math.floor(cur/size),c=cur%size,nr=Math.max(0,Math.min(size-1,r+(e.key==='ArrowDown')-(e.key==='ArrowUp'))),nc=Math.max(0,Math.min(size-1,c+(e.key==='ArrowRight')-(e.key==='ArrowLeft')));g.sel=nr*size+nc;g.lastSet=-1;render();area.querySelector(`[data-focus="cell-${g.sel}"]`)?.focus({preventScroll:true});}return;}
+ if(id==='number-trails'){
+  if(e.key.startsWith('Arrow')){e.preventDefault();const at=document.activeElement?.closest?.('.nt-cell'),cur=at?Number(at.dataset.value):-1,r=Math.floor(cur/g.n),c=cur%g.n,to=cur<0?0:Math.max(0,Math.min(g.n-1,r+(e.key==='ArrowDown')-(e.key==='ArrowUp')))*g.n+Math.max(0,Math.min(g.n-1,c+(e.key==='ArrowRight')-(e.key==='ArrowLeft')));area.querySelector(`[data-focus="pick-${to}"]`)?.focus({preventScroll:true});}
+  else if(e.key==='Backspace'&&ntLive()&&g.path.length){e.preventDefault();g.path.pop();persist();render();sfx.click();}
+  return;
+ }
  if(id==='mental-math'&&n>=1&&n<=4&&!g.feedback){area.querySelectorAll('.math-answers button')[n-1]?.click();}
  else if(id==='sequence-memory'&&n>=1&&n<=4&&g.phase==='input'&&!g.feedback){area.querySelector(`.sequence-pad[data-value="${n-1}"]`)?.click();}
  else if(id==='codebreaker'){if(n>=1&&n<=6)area.querySelectorAll('.code-palette button')[n-1]?.click();else if(e.key==='Backspace')area.querySelector('[data-action=clear]')?.click();else if(e.key==='Enter'&&e.target.tagName!=='BUTTON')area.querySelector('[data-action=check]')?.click();}

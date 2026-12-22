@@ -33,6 +33,13 @@ HTML through `file://` does not provide reliable storage or service workers.
 | Codebreaker | One code; eight attempts | 3, 4 or 5 positions; six symbols |
 | Pipe Puzzle | Connect one generated pipe network | 3×3, 4×4 or 5×5; optional hints |
 | Mental Math | Ten multiple-choice questions | Three number ranges |
+| Number Trails | Boards until the hearts run out; daily: five boards | Three starting points, then rising steps |
+
+Number Trails is a Biuno original (`assets/set7.mjs`, copy in `assets/games7.mjs`).
+Trails through neighbouring numbers must hit every target and use up the whole
+board. Boards are cut from a finished solution, so each one can be solved. "Form"
+is a playful session value from 60 to 160, not a measurement. Keys: arrows and
+Enter, Backspace, P pause, M sound, R restart from the pause or result screen.
 
 Daily play uses a UTC date and deterministic seed shared across languages, at
 standard difficulty. The trio includes one memory game, one logic game and

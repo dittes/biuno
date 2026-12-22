@@ -2,6 +2,7 @@ import {classicIds,classicNew,classicScore} from './classic-engine.mjs';
 import {mergeNew,mergeScore,sudokuNew,sudokuScore,lightsNew,lightsScore,slideNew,slideScore,floodNew,floodScore,patternRounds,nonoNew,nonoScore,pegNew,pegScore,nbackNew,nbackScore} from './puzzle.mjs';
 import {wordNew,wordScore} from './words.mjs';
 import {waterNew,waterScore,hanoiNew,hanoiScore,takuzuNew,takuzuScore} from './set5.mjs';
+import {ntNew,ntScore} from './set7.mjs';
 import {skNew,skScore,kkNew,gfNew,gfScore,hashiNew,hashiScore} from './set6.mjs';
 export function rng(seed) {
  let n = hash(String(seed));
@@ -11,9 +12,9 @@ export function hash(s) { let h=2166136261; for (const c of s) h=Math.imul(h^c.c
 export function shuffle(items, random=Math.random) { const a=[...items]; for(let i=a.length-1;i>0;i--) { const j=Math.floor(random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 export function dailyKey(date=new Date()) { return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}-${String(date.getUTCDate()).padStart(2,'0')}`; }
 // Four a day: one memory game, one logic puzzle, one numbers game, one classic duel.
-export function dailyGames(day=dailyKey()) { return [shuffle([0,1,2,16,21],rng(day))[0],shuffle([3,4,13,15,19,20,23,24,25,28,32],rng(day+'logic'))[0],shuffle([5,11,12,14,26,29,31],rng(day+'numbers'))[0],shuffle([6,7,8,9,10,17,18,22,27,30],rng(day+'classic'))[0]]; }
+export function dailyGames(day=dailyKey()) { return [shuffle([0,1,2,16,21],rng(day))[0],shuffle([3,4,13,15,19,20,23,24,25,28,32],rng(day+'logic'))[0],shuffle([5,11,12,14,26,29,31,33],rng(day+'numbers'))[0],shuffle([6,7,8,9,10,17,18,22,27,30],rng(day+'classic'))[0]]; }
 // Best realistic score per game, so results can be compared as a percentage.
-export const maxScores={'matching-pairs':1000,'what-changed':1000,'sequence-memory':1000,'codebreaker':1000,'pipes':1200,'mental-math':1000,'minesweeper':1300,'sea-battle':1400,'tic-tac-toe':1350,'connect-four':1340,'reversi':1500,'merge':1300,'sudoku':1200,'lights-out':1200,'slide-puzzle':1100,'colour-flood':1300,'pattern-recall':1000,'checkers':1400,'dots-boxes':1400,'nonogram':1200,'word-guess':1100,'n-back':1000,'crazy-eights':1400,'peg-solitaire':1200,'water-sort':1200,'hanoi':1200,'takuzu':1200,'mancala':1400,'sokoban':1200,'kenken':1200,'gomoku':1500,'golf-solitaire':1200,'hashi':1200};
+export const maxScores={'matching-pairs':1000,'what-changed':1000,'sequence-memory':1000,'codebreaker':1000,'pipes':1200,'mental-math':1000,'minesweeper':1300,'sea-battle':1400,'tic-tac-toe':1350,'connect-four':1340,'reversi':1500,'merge':1300,'sudoku':1200,'lights-out':1200,'slide-puzzle':1100,'colour-flood':1300,'pattern-recall':1000,'checkers':1400,'dots-boxes':1400,'nonogram':1200,'word-guess':1100,'n-back':1000,'crazy-eights':1400,'peg-solitaire':1200,'water-sort':1200,'hanoi':1200,'takuzu':1200,'mancala':1400,'sokoban':1200,'kenken':1200,'gomoku':1500,'golf-solitaire':1200,'hashi':1200,'number-trails':2000};
 export const scorePercent=(id,score)=>Math.max(0,Math.min(100,Math.round(score/(maxScores[id]||1000)*100)));
 export function codeFeedback(secret, guess) {
  let exact=0; const a=[],b=[];
@@ -77,6 +78,7 @@ export function newGame(id,level=1,seed=String(Date.now())) {
  if(id==='kenken')return {...base,...kkNew(level,random)};
  if(id==='golf-solitaire')return {...base,...gfNew(level,random)};
  if(id==='hashi')return {...base,...hashiNew(level,random)};
+ if(id==='number-trails')return {...base,...ntNew(level,seed)};
  if(id==='word-guess')return {...base,...wordNew(level,random)};
  if(id==='pattern-recall')return {...base,rounds:patternRounds(level,random),phase:'show',input:[],feedback:null};
  throw new Error('Unknown game');
@@ -95,6 +97,7 @@ export function finishScore(g){
  if(g.id==='kenken')return sudokuScore(g);
  if(g.id==='golf-solitaire')return gfScore(g);
  if(g.id==='hashi')return hashiScore(g);
+ if(g.id==='number-trails')return ntScore(g);
  if(g.id==='word-guess')return wordScore(g);
  if(g.id==='lights-out')return lightsScore(g);
  if(g.id==='slide-puzzle')return slideScore(g);
